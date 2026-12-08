@@ -8,8 +8,8 @@ window.ATHAR_DEFAULTS = {
     whatsapp: "07803908050",        /* main number: VIP, course, general contact */
     instagram: "",
     address: "",
-    open: "10:00",                  /* booking slots are generated from these */
-    close: "22:00",
+    open: "13:00",                  /* booking slots are generated from these */
+    close: "00:00",
     showHours: false,               /* show opening hours text in the footer */
     step: 60,                       /* minutes between slots */
     closedDays: [],                 /* 0 = Sunday ... 6 = Saturday */

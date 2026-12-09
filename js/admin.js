@@ -90,7 +90,7 @@
       '<div class="stat stat--dark"><b>' + nNew + "</b><span>حجوزات جديدة</span></div>" +
       '<div class="stat"><b>' + nToday + "</b><span>حجوزات اليوم</span></div>" +
       '<div class="stat"><b>' + S.services.filter(function (s) { return s.active !== false; }).length + "</b><span>خدمات ظاهرة بالموقع</span></div>" +
-      '<div class="stat"><b>' + S.barbers.filter(function (b) { return b.active !== false; }).length + "</b><span>حلاقين ظاهرين بالموقع</span></div></div>" +
+      '<div class="stat"><b>' + S.barbers.filter(function (b) { return b.active !== false && !A.pausedOn(b); }).length + "</b><span>حلاقين ظاهرين بالموقع</span></div></div>" +
       '<div class="card"><h2>اختصارات</h2><div class="actions">' +
       '<button class="btn btn--dk" data-goto="services" type="button">' + ic("scissors") + "<span>إدارة الخدمات</span></button>" +
       '<button class="btn btn--dk" data-goto="barbers" type="button">' + ic("user") + "<span>إدارة الحلاقين</span></button>" +
@@ -125,8 +125,13 @@
   /* ---------------- BARBERS ---------------- */
   function viewBarbers() {
     var rows = S.barbers.map(function (b, i) {
-      return '<div class="item' + (b.active === false ? " off" : "") + '"><span class="item__av">' + (b.photo ? '<img src="' + esc(b.photo) + '" alt="">' : esc(b.name.trim().charAt(0))) + '</span><div class="item__t"><b>' + esc(b.name) + (b.featured ? '<span class="tag">الرئيسي</span>' : "") + (b.active === false ? '<span class="tag" style="background:#7B5E4A">مخفي</span>' : "") + "</b><small>" + esc(b.title || "") + " · " + A.money(A.barberPrice(b)) + (A.barberPrice(b, "combo") ? " · شعر ولحية " + A.money(A.barberPrice(b, "combo")) : "") + ' · <span dir="ltr">' + esc(A.phonePretty(b.phone)) + "</span></small></div>" +
-        '<div class="item__act"><button class="icon-btn" data-act="up" data-k="barbers" data-i="' + i + '"' + (i === 0 ? " disabled" : "") + ' aria-label="للأعلى">' + ic("up") + "</button>" +
+      var live = A.pauseLive(b), now = A.pausedOn(b);
+      return '<div class="item' + (b.active === false ? " off" : now ? " paused" : "") + '"><span class="item__av">' + (b.photo ? '<img src="' + esc(b.photo) + '" alt="">' : esc(b.name.trim().charAt(0))) + '</span><div class="item__t"><b>' + esc(b.name) + (b.featured ? '<span class="tag">الرئيسي</span>' : "") + (b.active === false ? '<span class="tag" style="background:#7B5E4A">مخفي</span>' : "") + (live ? '<span class="tag tag--pause">' + (now ? "موقوف" : "توقيف مجدول") + "</span>" : "") + "</b><small>" + esc(b.title || "") + " · " + A.money(A.barberPrice(b)) + (A.barberPrice(b, "combo") ? " · شعر ولحية " + A.money(A.barberPrice(b, "combo")) : "") + ' · <span dir="ltr">' + esc(A.phonePretty(b.phone)) + "</span></small>" +
+        (live ? '<small class="pz-note">⏸ ' + esc(pauseText(b.pause)) + "</small>" : "") + "</div>" +
+        '<div class="item__act">' + (live
+          ? '<button class="pz-btn pz-btn--on" data-act="bar-resume" data-i="' + i + '" type="button">▶ تشغيل</button>'
+          : '<button class="pz-btn" data-act="bar-pause" data-i="' + i + '" type="button">⏸ توقيف مؤقت</button>') +
+        '<button class="icon-btn" data-act="up" data-k="barbers" data-i="' + i + '"' + (i === 0 ? " disabled" : "") + ' aria-label="للأعلى">' + ic("up") + "</button>" +
         '<button class="icon-btn" data-act="down" data-k="barbers" data-i="' + i + '"' + (i === S.barbers.length - 1 ? " disabled" : "") + ' aria-label="للأسفل">' + ic("down") + "</button>" +
         '<button class="icon-btn" data-act="bar-edit" data-i="' + i + '" aria-label="تعديل">' + ic("edit") + "</button>" +
         '<button class="icon-btn danger" data-act="bar-del" data-i="' + i + '" aria-label="حذف">' + ic("trash") + "</button></div></div>";
@@ -134,6 +139,33 @@
     return '<div class="bar"><p class="lead" style="margin:0">رقم كل حلاق هو اللي يوصله حجزه على واتساب.</p><button class="btn btn--dk" data-act="bar-add" type="button">' + ic("plus") + "<span>إضافة حلاق</span></button></div>" +
       (rows ? '<div class="list">' + rows + "</div>" : '<div class="empty">ما عندك حلاقين. اضغط إضافة حلاق.</div>');
   }
+  /* ---------------- temporary pause ---------------- */
+  function dayName(s) { var d = new Date(s + "T00:00:00"); return DAYS[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()]; }
+  function pauseText(p) {
+    if (!p) return "";
+    if (p.type === "manual") return "مخفي لحد ما ترجعه بنفسك";
+    if (p.type === "dates") return p.from === p.to ? "مخفي يوم " + dayName(p.from) : "مخفي من " + dayName(p.from) + " لحد " + dayName(p.to) + "، ويرجع وحده بعدها";
+    if (p.type === "weekly") return "مخفي كل أسبوع يوم: " + p.days.slice().sort().map(function (d) { return DAYS[d]; }).join("، ");
+    return "";
+  }
+  function pauseForm(b, i) {
+    var today = A.ymd(), later = A.ymd(new Date(Date.now() + 4 * 864e5));
+    return "<h3>توقيف «" + esc(b.name) + "» مؤقتاً</h3><p class=\"lead\" style=\"margin-top:0\">الحلاق ينخفي من موقع الزبائن ومن الحجز خلال وقت التوقيف.</p>" +
+      '<form class="form pz" id="pauseForm" data-i="' + i + '">' +
+      '<label class="pz-opt"><input type="radio" name="pzType" value="manual" checked><span><b>لحد ما أرجعه بنفسي</b><small>يبقى مخفي لحد ما تضغط «تشغيل».</small></span></label>' +
+      '<label class="pz-opt"><input type="radio" name="pzType" value="dates"><span><b>من تاريخ لتاريخ</b><small>يرجع وحده بعد آخر يوم.</small></span></label>' +
+      '<div class="row pz-sub" data-for="dates"><div class="fl"><label for="pzFrom">من يوم</label><input id="pzFrom" type="date" min="' + today + '" value="' + today + '"></div><div class="fl"><label for="pzTo">لحد يوم (يدخل ضمن التوقيف)</label><input id="pzTo" type="date" min="' + today + '" value="' + later + '"></div></div>' +
+      '<label class="pz-opt"><input type="radio" name="pzType" value="weekly"><span><b>أيام تتكرر كل أسبوع</b><small>مثلاً عطلته كل جمعة.</small></span></label>' +
+      '<div class="pz-sub pz-days" data-for="weekly">' + DAYS.map(function (d, k) { return '<label><input type="checkbox" name="pzDay" value="' + k + '"><span>' + d + "</span></label>"; }).join("") + "</div>" +
+      '<span class="err" id="ePz"></span>' +
+      '<div class="actions"><button class="btn btn--dk" type="submit"><span>توقيف</span></button><button class="btn btn--out" type="button" data-x2><span>إلغاء</span></button></div></form>';
+  }
+  function syncPauseForm() {
+    var f = $("#pauseForm"); if (!f) return;
+    var v = ($("input[name=pzType]:checked", f) || {}).value;
+    $$(".pz-sub", f).forEach(function (el) { el.hidden = el.getAttribute("data-for") !== v; });
+  }
+
   var pendingPhoto = "";
   function barForm(b, i) {
     b = b || { name: "", phone: "", title: "حلاق", featured: false, active: true, photo: "" }; pendingPhoto = b.photo || "";
@@ -254,6 +286,8 @@
       case "svc-del": return ask("حذف الخدمة «" + S.services[i].name + "»؟").then(function (y) { if (y) { S.services.splice(i, 1); save(); go(tab); } });
       case "bar-add": return openModal(barForm());
       case "bar-edit": return openModal(barForm(S.barbers[i], i));
+      case "bar-pause": openModal(pauseForm(S.barbers[i], i)); return syncPauseForm();
+      case "bar-resume": { var rb = S.barbers[i]; delete rb.pause; save(); go(tab); return toast("رجع «" + rb.name + "» يظهر بالموقع"); }
       case "bar-del": return ask("حذف الحلاق «" + S.barbers[i].name + "»؟ لن يظهر بالموقع ولا بصفحة الحجز.").then(function (y) { if (y) { var rm = S.barbers.splice(i, 1)[0]; if (S.vip.barberId === rm.id && S.barbers[0]) S.vip.barberId = S.barbers[0].id; save(); go(tab); } });
       case "pick-photo": return $("#fileIn").click();
       case "clear-photo": pendingPhoto = ""; { var p = $("#phPrev"); if (p) p.textContent = ($("#fName").value || "؟").trim().charAt(0); } return;
@@ -289,6 +323,26 @@
       if (i === "") S.services.push(o); else S.services[+i] = o;
       save(); closeModal(); go(tab); toast("تم الحفظ");
     }
+    if (f.id === "pauseForm") {
+      e.preventDefault();
+      var pb = S.barbers[+f.getAttribute("data-i")], type = ($("input[name=pzType]:checked", f) || {}).value, pz = null, er = $("#ePz");
+      if (type === "manual") pz = { type: "manual" };
+      if (type === "dates") {
+        var from = $("#pzFrom").value, to = $("#pzTo").value;
+        if (!from || !to) { er.textContent = "اختار تاريخ البداية والنهاية"; return; }
+        if (to < from) { er.textContent = "تاريخ النهاية لازم يكون بعد البداية"; return; }
+        if (to < A.ymd()) { er.textContent = "هذي الأيام فاتت، اختار أيام جاية"; return; }
+        pz = { type: "dates", from: from, to: to };
+      }
+      if (type === "weekly") {
+        var days = $$("input[name=pzDay]:checked", f).map(function (x) { return +x.value; });
+        if (!days.length) { er.textContent = "اختار يوم واحد على الأقل"; return; }
+        if (days.length === 7) { er.textContent = "إذا كل الأيام، اختار «لحد ما أرجعه بنفسي»"; return; }
+        pz = { type: "weekly", days: days };
+      }
+      if (!pz) return;
+      pb.pause = pz; save(); closeModal(); go(tab); toast("انوقف «" + pb.name + "» مؤقتاً");
+    }
     if (f.id === "barForm") {
       e.preventDefault(); var n = $("#fName").value.trim(), ph = latin($("#fPhone").value).replace(/[^\d]/g, ""), ok = true;
       if (ph.indexOf("964") === 0) ph = "0" + ph.slice(3);
@@ -297,6 +351,7 @@
       if (!ok) return;
       var j = f.getAttribute("data-i"), feat = $("#fFeat").checked;
       var b = { id: j === "" ? A.uid("b") : S.barbers[+j].id, name: n, phone: ph, title: $("#fTitle").value.trim() || "حلاق", featured: feat, active: $("#fActive").checked, price: Math.max(0, +$("#fBPrice").value || 0), combo: Math.max(0, +$("#fBCombo").value || 0), photo: "" };
+      if (j !== "" && S.barbers[+j].pause) b.pause = S.barbers[+j].pause; /* editing keeps a pause */
       if (feat) S.barbers.forEach(function (x) { x.featured = false; });
       if (j === "") S.barbers.push(b); else S.barbers[+j] = b;
       save(); closeModal(); go(tab); toast("تم الحفظ");
@@ -304,6 +359,8 @@
   });
   window.addEventListener("athar:bookings", badge);
   document.addEventListener("change", function (e) {
+    if (e.target.name === "pzType") return syncPauseForm();
+    if (e.target.id === "pzFrom") { if ($("#pzTo").value < e.target.value) $("#pzTo").value = e.target.value; return; }
     var sel = e.target.closest && e.target.closest("select[data-status]");
     if (sel) A.updateBooking(sel.getAttribute("data-status"), { status: sel.value }).then(function () { badge(); toast("تم تحديث الحالة"); }, function () { toast("ما تحدثت الحالة، حاول مرة ثانية"); });
   });

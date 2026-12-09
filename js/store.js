@@ -139,6 +139,26 @@
       var d = (D.barbers || []).filter(function (x) { return x.id === b.id; })[0];
       return d && Number(d[key]) ? Number(d[key]) : key === "price" ? 15000 : 0;
     },
+    /* temporary pause of a barber.
+       b.pause = { type: "manual" }                         until the admin turns him back on
+               | { type: "dates", from: "YYYY-MM-DD", to: "YYYY-MM-DD" }   inclusive, ends by itself
+               | { type: "weekly", days: [0..6] }           those weekdays, every week (0 = Sunday) */
+    ymd: function (d) { d = d || new Date(); var p = function (n) { return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); },
+    pausedOn: function (b, day) {
+      var p = b && b.pause; if (!p || !p.type) return false;
+      day = day || S.ymd();
+      if (p.type === "manual") return true;
+      if (p.type === "dates") return !!p.from && !!p.to && day >= p.from && day <= p.to;
+      if (p.type === "weekly") return (p.days || []).indexOf(new Date(day + "T00:00:00").getDay()) > -1;
+      return false;
+    },
+    /* a pause that still matters today or later (an old date range is finished) */
+    pauseLive: function (b) {
+      var p = b && b.pause; if (!p || !p.type) return false;
+      if (p.type === "dates") return !!p.to && p.to >= S.ymd();
+      if (p.type === "weekly") return (p.days || []).length > 0;
+      return true;
+    },
     uid: function (p) { return (p || "id") + "-" + Math.random().toString(36).slice(2, 7); },
 
     /* ---- admin auth: Supabase accounts listed in public.admins; without a server, the old local password ---- */

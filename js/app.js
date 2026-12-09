@@ -24,7 +24,14 @@
   function moneyAr(n) { n = Number(n) || 0; var k = n / 1000; return n % 1000 === 0 ? k + (k >= 3 && k <= 10 ? " آلاف" : " ألف") + " د.ع" : n.toLocaleString("en-US") + " د.ع"; }
   function toast(msg) { var t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove("show"); }, 3800); }
   function barberById(id) { return DATA.barbers.filter(function (b) { return b.id === id; })[0]; }
-  function activeBarbers() { return DATA.barbers.filter(function (b) { return b.active !== false; }); }
+  /* shown on the site: switched on and not paused today */
+  function activeBarbers() { return DATA.barbers.filter(function (b) { return b.active !== false && !A.pausedOn(b); }); }
+  /* can take a booking on that day (a weekly or dated pause may fall on it) */
+  function workingOn(day) {
+    var cb = chosenBarber();
+    if (cb) return !A.pausedOn(cb, day);
+    return DATA.barbers.some(function (b) { return b.active !== false && !A.pausedOn(b, day); });
+  }
   function activeServices() { return DATA.services.filter(function (s) { return s.active !== false; }); }
 
   /* ============================================================ LOGO 3D (stacked layers) */
@@ -366,7 +373,7 @@
         }).join("") + "</div>";
     } else if (s === 2) {
       h = '<p class="sub">' + esc(t("bk.days")) + '</p><div class="days">' + nextDays(7).map(function (x) {
-        var none = x.closed || (x.s === ymd(new Date()) && !slotsFor(x.s).length);
+        var none = x.closed || !workingOn(x.s) || (x.s === ymd(new Date()) && !slotsFor(x.s).length);
         return '<button type="button" class="day" data-date="' + x.s + '" aria-pressed="' + (B.date === x.s) + '"' + (none ? " disabled" : "") + "><b>" + esc(dayLabel(x.d)) + "</b></button>";
       }).join("") + "</div>";
     } else if (s === 3) {

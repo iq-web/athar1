@@ -89,7 +89,17 @@
       a.unshift(b); ls(BK, JSON.stringify(a.slice(0, 300))); emit("athar:bookings");
       if (!SB) return Promise.resolve();
       if (!b.lang && window.ATHAR_I18N) b.lang = window.ATHAR_I18N.lang;
-      return req("/rest/v1/bookings", { method: "POST", body: toRow(b), prefer: "return=minimal" }).catch(function () {});
+      return req("/rest/v1/bookings", { method: "POST", body: toRow(b), prefer: "return=minimal" }).catch(function (e) {
+        if (String(e && e.message).indexOf("slot_taken") < 0) return; /* network trouble: keep the booking going by WhatsApp */
+        var c; try { c = JSON.parse(ls(BK) || "[]"); } catch (x) { c = []; }
+        ls(BK, JSON.stringify(c.filter(function (o) { return o.id !== b.id; }))); emit("athar:bookings");
+        throw e;
+      });
+    },
+    /* hours already booked on one day: [{barber, time}] (no customer details) */
+    taken: function (day) {
+      if (!SB) return Promise.resolve(S.bookings().filter(function (o) { return o.type === "booking" && o.status !== "cancelled" && o.date === day; }).map(function (o) { return { barber: o.barber, time: o.time }; }));
+      return req("/rest/v1/rpc/taken_slots", { method: "POST", body: { p_date: day } }).then(function (j) { return j || []; });
     },
     syncBookings: function () {
       if (!SB) return Promise.resolve();

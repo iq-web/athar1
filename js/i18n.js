@@ -11,7 +11,7 @@
 
   var T = {
     ar: {
-      "doc.title": "أثر | صالون حلاقة رجالي",
+      "doc.title": "صالون أثر | أثر صالون حلاقة رجالي - احجز موعدك",
       "brand": "أثر",
       "nav.services": "الخدمات", "nav.barbers": "الحلاقون", "nav.vip": "VIP", "nav.course": "الدورة", "nav.how": "كيف تحجز",
       "nav.menu": "القائمة", "nav.home": "أثر", "nav.lang": "اللغة",
@@ -46,7 +46,7 @@
       "bk.titles": ["اختر خدماتك", "اختر حلاقك", "اختر اليوم", "اختر الوقت", "بياناتك"],
       "bk.step": "الخطوة {n} من 5 · {k}", "bk.done": "تم تجهيز حجزك", "bk.ready": "جاهز",
       "bk.any": "أي حلاق متاح", "bk.anySub": "نختار لك الأقرب لوقتك",
-      "bk.days": "اختر يوم من هذا الأسبوع", "bk.noSlots": "ما بقت مواعيد بهذا اليوم، اختر يومًا ثانيًا.",
+      "bk.days": "اختر يوم من هذا الأسبوع", "bk.noSlots": "ما بقت مواعيد بهذا اليوم، اختر يومًا ثانيًا.", "bk.taken": "محجوزة", "bk.loading": "لحظة، نشوف المواعيد المحجوزة…", "bk.takenNow": "هاي الساعة انحجزت هسه من شخص ثاني، اختار ساعة ثانية.", "bk.sending": "لحظة…",
       "bk.name": "الاسم", "bk.namePh": "اسمك الكريم", "bk.phone": "رقم الهاتف",
       "bk.service": "الخدمة", "bk.barber": "الحلاق", "bk.when": "الموعد", "bk.day": "اليوم", "bk.time": "الوقت",
       "bk.total": "الإجمالي", "bk.tbd": "يُحدّد عند التأكيد", "bk.ticket": "تذكرة الحجز",
@@ -97,7 +97,7 @@
       "bk.titles": ["خزمەتگوزارییەکانت هەڵبژێرە", "سەرتاشەکەت هەڵبژێرە", "ڕۆژەکە هەڵبژێرە", "کاتەکە هەڵبژێرە", "زانیارییەکانت"],
       "bk.step": "هەنگاوی {n} لە 5 · {k}", "bk.done": "نۆرەکەت ئامادەیە", "bk.ready": "ئامادە",
       "bk.any": "هەر سەرتاشێکی بەردەست", "bk.anySub": "نزیکترینی کاتەکەت بۆت هەڵدەبژێرین",
-      "bk.days": "ڕۆژێک لەم هەفتەیە هەڵبژێرە", "bk.noSlots": "لەم ڕۆژەدا کات نەماوە، ڕۆژێکی تر هەڵبژێرە.",
+      "bk.days": "ڕۆژێک لەم هەفتەیە هەڵبژێرە", "bk.noSlots": "لەم ڕۆژەدا کات نەماوە، ڕۆژێکی تر هەڵبژێرە.", "bk.taken": "گیراوە", "bk.loading": "تکایە چاوەڕێ بکە…", "bk.takenNow": "ئەم کاتە ئێستا گیرا، کاتێکی تر هەڵبژێرە.", "bk.sending": "تکایە چاوەڕێ بکە…",
       "bk.name": "ناو", "bk.namePh": "ناوت", "bk.phone": "ژمارەی مۆبایل",
       "bk.service": "خزمەتگوزاری", "bk.barber": "سەرتاش", "bk.when": "کات", "bk.day": "ڕۆژ", "bk.time": "کاتژمێر",
       "bk.total": "کۆی گشتی", "bk.tbd": "لە واتساپ دیاری دەکرێت", "bk.ticket": "پسوولەی نۆرە",
@@ -113,7 +113,7 @@
       "ampm": ["پ.ن", "د.ن"], "money": "{n} هەزار دینار", "moneyFull": "{n} دینار"
     },
     en: {
-      "doc.title": "Athar | Men's Barbershop",
+      "doc.title": "Athar Salon | صالون أثر - Men's Barbershop",
       "brand": "Athar",
       "nav.services": "Services", "nav.barbers": "Barbers", "nav.vip": "VIP", "nav.course": "Course", "nav.how": "How to book",
       "nav.menu": "Menu", "nav.home": "Athar", "nav.lang": "Language",
@@ -148,7 +148,7 @@
       "bk.titles": ["Choose your services", "Choose your barber", "Pick a day", "Pick a time", "Your details"],
       "bk.step": "Step {n} of 5 · {k}", "bk.done": "Your booking is ready", "bk.ready": "Ready",
       "bk.any": "Any available barber", "bk.anySub": "We'll pick whoever fits your time",
-      "bk.days": "Pick a day this week", "bk.noSlots": "No times left that day. Pick another one.",
+      "bk.days": "Pick a day this week", "bk.noSlots": "No times left that day. Pick another one.", "bk.taken": "Booked", "bk.loading": "Checking booked times…", "bk.takenNow": "Someone just booked that time. Please pick another.", "bk.sending": "One moment…",
       "bk.name": "Name", "bk.namePh": "Your name", "bk.phone": "Phone number",
       "bk.service": "Service", "bk.barber": "Barber", "bk.when": "When", "bk.day": "Day", "bk.time": "Time",
       "bk.total": "Total", "bk.tbd": "Confirmed on WhatsApp", "bk.ticket": "Booking ticket",

@@ -321,6 +321,18 @@
     return a;
   }
   function selServices() { return B.services.map(function (id) { return DATA.services.filter(function (s) { return s.id === id; })[0]; }).filter(Boolean); }
+  /* a time is taken when the chosen barber already has it, or when every working barber is booked then */
+  function slotTaken(time) {
+    var rows = (B.taken || []).filter(function (r) { return r.time === time; }), cb = chosenBarber();
+    if (cb && rows.some(function (r) { return r.barber === cb.name; })) return true;
+    var cap = DATA.barbers.filter(function (b) { return b.active !== false && !A.pausedOn(b, B.date); }).length;
+    return rows.length >= Math.max(1, cap);
+  }
+  function loadTaken() {
+    var day = B.date; B.taken = null; B.takenFor = day;
+    A.taken(day).then(function (rows) { if (B && B.takenFor === day) { B.taken = rows; if (B.step === 3 && !B.done) renderStep(); } },
+      function () { if (B && B.takenFor === day) { B.taken = []; if (B.step === 3 && !B.done) renderStep(); } });
+  }
   function chosenBarber() { return B.barber && B.barber !== "any" ? barberById(B.barber) : null; }
   function totals() {
     var sv = selServices(), price = 0, allPriced = sv.length > 0, br = chosenBarber();
@@ -348,9 +360,11 @@
       row(t("bk.time"), B.time ? esc(fmtTime(B.time).full) : "") + "</div>" +
       '<div class="rc__tot"><span>' + esc(t("bk.total")) + "</span><b>" + esc(tt.priced ? A.money(tt.price) : sv.length ? t("bk.tbd") : "—") + "</b></div>";
   }
-  function canNext() { return [B.services.length > 0, !!B.barber, !!B.date, !!B.time, true][B.step]; }
+  function canNext() { return !B.sending && [B.services.length > 0, !!B.barber, !!B.date, !!B.time && !!B.taken && !slotTaken(B.time), true][B.step]; }
   function renderStep() {
     var s = B.step, KICK = t("bk.kick");
+    if (s === 3 && B.lastStep !== 3) B.takenFor = null; /* fresh list each time the hours step opens */
+    B.lastStep = s;
     $("#bkTitle").textContent = B.done ? t("bk.done") : t("bk.titles")[s];
     var kk = $("#bkKicker"); if (kk) kk.textContent = B.done ? t("bk.ready") : t("bk.step", { n: s + 1, k: KICK[s] });
     $$("#bkProg i").forEach(function (i, k) { i.classList.toggle("on", B.done || k <= s); });
@@ -378,9 +392,15 @@
       }).join("") + "</div>";
     } else if (s === 3) {
       var sl = slotsFor(B.date);
-      h = '<p class="sub">' + esc(dayLabel(new Date(B.date + "T00:00:00"))) + "</p>" + (sl.length ? '<div class="slots">' + sl.map(function (x) {
-        var f = fmtTime(x); return '<button type="button" class="slot" data-time="' + x + '" aria-pressed="' + (B.time === x) + '"><span dir="ltr">' + f.t + "</span><small>" + esc(f.ap) + "</small></button>";
+      if (B.takenFor !== B.date) loadTaken();
+      if (B.time && B.taken && slotTaken(B.time)) B.time = null;
+      var free = B.taken ? sl.filter(function (x) { return !slotTaken(x); }) : sl;
+      h = '<p class="sub">' + esc(dayLabel(new Date(B.date + "T00:00:00"))) + "</p>" + (B.flash ? '<p class="warn">' + esc(B.flash) + "</p>" : "") +
+        (!B.taken ? '<div class="empty">' + esc(t("bk.loading")) + "</div>" : free.length ? '<div class="slots">' + sl.map(function (x) {
+        var f = fmtTime(x), tk = slotTaken(x);
+        return '<button type="button" class="slot' + (tk ? " slot--taken" : "") + '" data-time="' + x + '" aria-pressed="' + (B.time === x) + '"' + (tk ? " disabled" : "") + '><span dir="ltr">' + f.t + "</span><small>" + esc(tk ? t("bk.taken") : f.ap) + "</small></button>";
       }).join("") + "</div>" : '<div class="empty">' + esc(t("bk.noSlots")) + "</div>");
+      if (B.taken) B.flash = ""; /* keep the warning until the fresh list is shown */
     } else {
       h = '<div class="field"><label for="bkName">' + esc(t("bk.name")) + '</label><input id="bkName" autocomplete="name" value="' + esc(B.name) + '" placeholder="' + esc(t("bk.namePh")) + '"><span class="hint" id="hName"></span></div>' +
         '<div class="field"><label for="bkPhone">' + esc(t("bk.phone")) + '</label><input id="bkPhone" dir="ltr" inputmode="tel" autocomplete="tel" value="' + esc(B.phone) + '" placeholder="07XX XXX XXXX"><span class="hint" id="hPhone"></span></div>' +
@@ -426,10 +446,18 @@
     if (!validateDetails()) return;
     B.code = newCode("A-");
     var url = A.wa(bkPhone(), message()), tt = totals();
-    A.addBooking({ id: B.code, type: "booking", at: Date.now(), name: B.name.trim(), phone: B.phone, services: selServices().map(function (v) { return v.name; }), barber: barberLabelAr(), date: B.date, time: B.time, total: tt.priced ? tt.price : 0, status: "new" });
-    B.done = true; B.url = url; renderStep();
-    openWa(url);
-    var re = $("#reopen"); if (re) re.href = url;
+    /* open the tab now (inside the click) and fill it once the server has kept the hour */
+    var w = window.open("", "_blank"); if (w) { try { w.opener = null; } catch (e) {} }
+    B.sending = true; bkNext.disabled = true; bkNext.querySelector("span").textContent = t("bk.sending");
+    A.addBooking({ id: B.code, type: "booking", at: Date.now(), name: B.name.trim(), phone: B.phone, services: selServices().map(function (v) { return v.name; }), barber: barberLabelAr(), date: B.date, time: B.time, total: tt.priced ? tt.price : 0, status: "new" })
+      .then(function () {
+        B.sending = false; B.done = true; B.url = url; renderStep();
+        if (w) w.location.href = url; else location.href = url;
+        var re = $("#reopen"); if (re) re.href = url;
+      }, function () {
+        if (w) w.close();
+        B.sending = false; B.time = null; B.takenFor = null; B.step = 3; B.flash = t("bk.takenNow"); renderStep();
+      });
   }
   bkNext.addEventListener("click", function () {
     if (B.step === 4) return sendBooking();
